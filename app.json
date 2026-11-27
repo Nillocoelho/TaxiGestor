@@ -26,12 +26,18 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.USE_BIOMETRIC"
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.USE_FINGERPRINT"
       ],
       "allowBackup": false
     },
     "ios": {
-      "bundleIdentifier": "br.com.taxigestor.app"
+      "bundleIdentifier": "br.com.taxigestor.app",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Permite transformar seus comandos de voz em texto.",
+        "NSMicrophoneUsageDescription": "O microfone é usado só enquanto você segura o botão do assistente de voz."
+      }
     },
     "web": {
       "output": "single",
@@ -98,6 +104,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "848ccff9-307b-4991-8b57-d8590312994e"
+      }
+    },
+    "owner": "nillocoelho"
   }
 }
