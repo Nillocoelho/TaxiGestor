@@ -41,3 +41,12 @@ example
 # generated native folders
 /ios
 /android
+
+# TaxiGestor: never commit real data, backups or signing keys
+*.db
+*.db-wal
+*.db-shm
+*.tgbackup
+backups/
+credentials.json
+*.keystore
