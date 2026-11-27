@@ -133,11 +133,13 @@ export default function Voice() {
   };
 
   const confirm = async (p: Confirm) => {
-    const msg = await run((d) => executePlan(d, p, choices), undefined);
-    if (msg) {
-      setDone(msg);
+    const out = await run((d) => executePlan(d, p, choices), undefined);
+    if (out) {
+      setDone(out.message);
       setPlan(null);
-      if (prefs.voiceFeedback) speak(msg);
+      if (prefs.voiceFeedback) speak(out.message);
+      // Records created by voice with placeholder data open their form to be completed.
+      if (out.route) router.push(out.route as never);
     }
   };
 

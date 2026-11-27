@@ -50,6 +50,7 @@ export const INTENT_LABEL: Record<Intent, string> = {
 
 export const EXPENSE_CATEGORIES = [
   'combustivel',
+  'energia',
   'manutencao',
   'troca_oleo',
   'pneus',
@@ -64,6 +65,7 @@ export const EXPENSE_CATEGORIES = [
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_CATEGORY_LABEL: Record<ExpenseCategory, string> = {
   combustivel: 'Combustível',
+  energia: 'Recarga elétrica',
   manutencao: 'Manutenção',
   troca_oleo: 'Troca de óleo',
   pneus: 'Pneus',
@@ -227,6 +229,7 @@ function extractPeriod(t: string): Period | undefined {
 }
 
 function extractCategory(t: string): ExpenseCategory | undefined {
+  if (/\b(recarga|recarreguei|carregamento|kwh)\b/.test(t)) return 'energia';
   if (/\b(combustivel|gasolina|etanol|alcool|diesel|abastec)/.test(t)) return 'combustivel';
   if (/\btroca de oleo|\boleo\b/.test(t)) return 'troca_oleo';
   if (/\bpneus?\b/.test(t)) return 'pneus';

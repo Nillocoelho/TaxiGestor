@@ -24,6 +24,7 @@ import {
   Sheet,
   Stack,
   T,
+  Toggle,
   type Tone,
 } from '@/components/ui';
 import { useApp, useQuery } from '@/state/AppContext';
@@ -48,7 +49,8 @@ import { registerPayment } from '@/database/repositories/finance';
 import { listDeliveries } from '@/database/repositories/deliveries';
 import { openSession } from '@/database/repositories/gps';
 import { getActiveVehicle } from '@/database/repositories/vehicles';
-import { pauseGps, resumeGps, startGps, stopGps } from '@/services/location';
+import { currentPoint, pauseGps, resumeGps, startGps, stopGps } from '@/services/location';
+import { recordBoardingLocation } from '@/database/repositories/customers';
 import { addDays, formatLongDate, parseBRDate, relativeDayLabel, todayISO } from '@/domain/dates';
 import { directionsUrl, searchUrl, splitRoute, telUrl, whatsappUrl } from '@/domain/maps';
 import { centsToInput, formatBRL, parseMoney, PAYMENT_METHOD_LABEL, PAYMENT_METHODS, paymentStatus, type PaymentMethod } from '@/domain/money';
@@ -78,6 +80,7 @@ export default function TripDetail() {
   const [km, setKm] = useState('');
   const [dupDate, setDupDate] = useState('');
   const [offerGps, setOfferGps] = useState(false);
+  const [refund, setRefund] = useState(false);
 
   const q = useQuery(
     async (db) => {
@@ -127,6 +130,7 @@ export default function TripDetail() {
   const free = seats.filter((s) => !s.reservation && !s.block).length;
 
   const res = seats.map((s) => s.reservation).filter((r): r is ReservationView => !!r);
+  const paidTotal = res.reduce((sum, r) => sum + r.paidCents, 0);
   const activeDeliveries = deliveries.filter((x) => x.status !== 'cancelado');
   const expected = res.reduce((a, r) => a + r.fareCents, 0) + activeDeliveries.reduce((a, x) => a + x.priceCents, 0);
   const received = res.reduce((a, r) => a + r.paidCents, 0) + activeDeliveries.reduce((a, x) => a + x.paidCents, 0);
@@ -401,14 +405,23 @@ export default function TripDetail() {
       <ConfirmSheet
         visible={tripSheet === 'cancelar'}
         title="Cancelar viagem?"
-        message={`As ${res.length} reserva(s) desta viagem serão canceladas. Pagamentos já recebidos continuam no histórico.`}
+        message={`As ${res.length} reserva(s) desta viagem serão canceladas.${
+          paidTotal > 0
+            ? refund
+              ? ` Os pagamentos recebidos (${formatBRL(paidTotal)}) serão estornados.`
+              : ` Os pagamentos recebidos (${formatBRL(paidTotal)}) continuam como receita.`
+            : ''
+        }`}
         confirmLabel="Cancelar viagem"
         onCancel={closeTripSheet}
         onConfirm={async () => {
-          const ok = await run((db) => cancelTrip(db, trip.id), 'Viagem cancelada');
+          const ok = await run((db) => cancelTrip(db, trip.id, { reversePayments: refund }), refund ? 'Viagem cancelada e pagamentos estornados' : 'Viagem cancelada');
           if (ok !== undefined) closeTripSheet();
-        }}
-      />
+        }}>
+        {paidTotal > 0 ? (
+          <Toggle label="Devolvi o dinheiro aos passageiros" hint="Estorna os pagamentos desta viagem no financeiro" value={refund} onChange={setRefund} />
+        ) : null}
+      </ConfirmSheet>
     </Screen>
   );
 }
@@ -563,7 +576,20 @@ function SeatSheet({ trip, seats, seatKey, onClose }: { trip: Trip; seats: SeatS
           />
           {r.notes ? <T v="small">{r.notes}</T> : null}
           {r.status === 'reservado' ? (
-            <Button label="Confirmar embarque" icon="check" onPress={() => act((db) => setReservationStatus(db, r.id, 'embarcado'), `${r.customerNickname ?? r.customerName} embarcou`)} />
+            <Button
+              label="Confirmar embarque"
+              icon="check"
+              onPress={() =>
+                act(async (db) => {
+                  await setReservationStatus(db, r.id, 'embarcado');
+                  // Remember where the passenger actually boarded. Best effort and not awaited,
+                  // so the button never waits for the GPS.
+                  void currentPoint()
+                    .then((point) => (point ? recordBoardingLocation(db, r.id, point.lat, point.lng) : undefined))
+                    .catch(() => undefined);
+                }, `${r.customerNickname ?? r.customerName} embarcou`)
+              }
+            />
           ) : r.status === 'embarcado' ? (
             <Button label="Confirmar desembarque" icon="check" onPress={() => act((db) => setReservationStatus(db, r.id, 'desembarcado'), `${r.customerNickname ?? r.customerName} desembarcou`)} />
           ) : null}

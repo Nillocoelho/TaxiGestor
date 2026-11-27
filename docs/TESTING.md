@@ -24,6 +24,8 @@ Instale o APK `preview` (veja `ANDROID_BUILD.md`) e marque cada item:
 
 **Primeiro uso**
 - [ ] O app abre e mostra o cadastro inicial
+- [ ] Configurações → Privacidade diz que os dados estão criptografados (SQLCipher)
+- [ ] Fechar o app, reabrir e os dados continuam lá (o banco cifrado abre com a chave)
 - [ ] O Corolla Hybrid aparece sugerido, com ano, cor e placa em branco
 - [ ] A foto do carro tirada com a câmera aparece no Início
 - [ ] O PIN pedido ao reabrir o app funciona e o PIN errado é recusado
@@ -34,6 +36,8 @@ Instale o APK `preview` (veja `ANDROID_BUILD.md`) e marque cada item:
 - [ ] Cadastrar cliente e reservar o banco da frente tocando no desenho
 - [ ] Tocar no banco reservado mostra os dados; WhatsApp e ligação abrem
 - [ ] Confirmar embarque deixa o banco azul
+- [ ] Depois de um embarque, o endereço do cliente aparece com "ponto exato salvo" e o Maps abre no lugar certo
+- [ ] Cancelar uma viagem paga com "Devolvi o dinheiro" estorna o valor no Financeiro
 - [ ] Registrar pagamento parcial e depois o restante
 - [ ] Bloquear um banco para encomenda
 - [ ] Transferir um passageiro para outra viagem

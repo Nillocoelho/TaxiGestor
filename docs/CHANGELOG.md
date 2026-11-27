@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 — 27/11/2026
+
+- **Banco inteiro criptografado (SQLCipher):**
+  - chave aleatória guardada no Keystore do Android;
+  - migração automática de um banco sem criptografia;
+  - tela de erro clara se o banco não abrir;
+  - aviso em Configurações quando o build não tem SQLCipher;
+  - backup automático do Android desligado.
+- A cópia de segurança feita antes de restaurar um backup agora também é criptografada.
+- **Recargas elétricas** para carros elétricos e plug-in: kWh, preço por kWh, km/kWh e despesa "Recarga elétrica".
+- **Ponto exato do embarque:** a posição do GPS no "Confirmar embarque" é reaproveitada no Maps nas próximas viagens.
+- **Endereços extras** no cadastro do cliente.
+- **Cancelar viagem** com opção de estornar os pagamentos recebidos.
+- O frete registrado por voz abre o formulário para completar o remetente e a descrição.
+- 155 testes automatizados.
+
 ## 0.1.0 — 27/11/2026
 
 Primeira versão funcional, construída do zero a partir do prompt da versão 1.0 e do protótipo aprovado.

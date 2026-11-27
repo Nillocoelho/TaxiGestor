@@ -13,6 +13,7 @@ Código: `src/domain/maps.ts`.
 
 - Os parâmetros são codificados com `encodeURIComponent`. Quando a parada tem latitude e longitude, elas são usadas no lugar do endereço.
 - O limite de paradas é de 9 intermediárias no app do Google Maps. Alguns navegadores de celular aceitam só 3; nesse caso use `splitRoute(stops, 3)`.
+- **Ponto exato do embarque:** ao tocar em "Confirmar embarque", o app pega a posição do GPS, sem atrasar o botão e funcionando offline. A posição é gravada na parada e no endereço correspondente do cliente (principal ou extra; um endereço novo vira um endereço extra chamado "Embarque"). Nas próximas reservas no mesmo endereço, a parada já nasce com a coordenada e o Maps abre no ponto exato. Não há geocodificação online.
 - Distâncias, tempos e trânsito **não** são estimados pelo app.
 - O endereço só é enviado ao Google quando o motorista toca em um botão do Maps (veja `docs/SECURITY.md`).
 

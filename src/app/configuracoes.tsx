@@ -11,6 +11,7 @@ import { deletePhoto, pickPhoto, photoSource } from '@/services/files';
 import { ensureNotificationPermission, rescheduleAll } from '@/services/notifications';
 import { biometricsAvailable, biometricsEnabled, checkPin, hasPin, isValidPin, removePin, setBiometricsEnabled, setPin } from '@/services/security';
 import { BRAND, space } from '@/theme/theme';
+import { databaseStatus } from '@/database/openDatabase';
 
 export default function Settings() {
   const { db, prefs, setPrefs } = useApp();
@@ -201,7 +202,11 @@ export default function Settings() {
       <SectionLabel>Privacidade</SectionLabel>
       <Card>
         <T v="small">• Seus dados ficam só neste celular. O app não tem servidor, propaganda nem rastreamento.</T>
-        <T v="small">• O banco de dados do celular não é criptografado por inteiro. Os backups são protegidos com senha.</T>
+        <T v="small">
+          {databaseStatus().encrypted
+            ? '• Os dados do app ficam criptografados no celular (SQLCipher), com uma chave guardada no cofre do Android. Os backups têm senha própria.'
+            : '• Atenção: esta versão do app está rodando sem criptografia do banco (Expo Go ou build sem SQLCipher). Os backups continuam protegidos com senha.'}
+        </T>
         <T v="small">• Endereços só vão para o Google Maps quando você toca em “Abrir no Maps”.</T>
         <T v="small">• A localização só é usada durante um registro de GPS que você iniciar.</T>
         <T v="small">• O microfone só fica ligado enquanto o assistente está ouvindo. Nada é gravado.</T>

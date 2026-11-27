@@ -372,8 +372,13 @@ export interface ExecChoices {
   reservationId?: string;
 }
 
-/** Runs a confirmed plan. Returns a short message for the driver. */
-export async function executePlan(db: Db, plan: Extract<VoicePlan, { type: 'confirmar' }>, choices: ExecChoices, today: string = todayISO()): Promise<string> {
+/** Runs a confirmed plan. Returns a short message and, when the record needs completing, where to go next. */
+export async function executePlan(
+  db: Db,
+  plan: Extract<VoicePlan, { type: 'confirmar' }>,
+  choices: ExecChoices,
+  today: string = todayISO(),
+): Promise<{ message: string; route?: string }> {
   if (plan.missing.length) throw new DomainError(`Falta informar: ${plan.missing.map((m) => MISSING_LABEL[m] ?? m).join(', ')}`);
   const e = plan.entities;
   switch (plan.intent) {
@@ -383,7 +388,7 @@ export async function executePlan(db: Db, plan: Extract<VoicePlan, { type: 'conf
       if (!seat) throw new DomainError('Escolha o banco');
       if (plan.ctx.existingReservationId) {
         await changeSeat(db, plan.ctx.existingReservationId, seat);
-        return `Banco trocado para ${SEAT_LABEL[seat].toLowerCase()}`;
+        return { message: `Banco trocado para ${SEAT_LABEL[seat].toLowerCase()}` };
       }
       let customerId = plan.ctx.customerId;
       const chosen = choices.customer;
@@ -393,35 +398,36 @@ export async function executePlan(db: Db, plan: Extract<VoicePlan, { type: 'conf
         tripId: plan.ctx.tripId, customerId, seatKey: seat, dropoffAddress: e.destination ?? null, fareCents: e.amountCents ?? 0,
         paymentMethod: e.paymentMethod ?? null,
       });
-      return 'Reserva criada';
+      return { message: 'Reserva criada' };
     }
     case 'cancelar_reserva': {
       const id = plan.ctx.reservationId ?? choices.reservationId;
       if (!id) throw new DomainError('Escolha a reserva');
       await cancelReservation(db, id);
-      return 'Reserva cancelada';
+      return { message: 'Reserva cancelada' };
     }
-    case 'registrar_frete':
-      await createDelivery(db, {
+    case 'registrar_frete': {
+      const id = await createDelivery(db, {
         senderName: 'A informar', description: 'Frete registrado por voz', quantity: 1, dropoffAddress: e.destination!, date: e.date ?? today,
         priceCents: e.amountCents!, paymentMethod: e.paymentMethod ?? null,
       });
-      return 'Frete registrado. Complete remetente e descrição na tela de fretes.';
+      return { message: 'Frete registrado. Complete o remetente e a descrição.', route: `/frete/editar?id=${id}` };
+    }
     case 'registrar_abastecimento': {
       const v = await getActiveVehicle(db);
       if (!v) throw new DomainError('Cadastre um veículo primeiro');
       await addFuel(db, { vehicleId: v.id, date: e.date ?? today, totalCents: e.amountCents!, liters: e.liters ?? null, odometerKm: null, fullTank: false, paymentMethod: e.paymentMethod ?? null });
-      return 'Abastecimento registrado';
+      return { message: 'Abastecimento registrado' };
     }
     case 'registrar_km': {
       const v = await getActiveVehicle(db);
       if (!v) throw new DomainError('Cadastre um veículo primeiro');
       await addManualMileage(db, { vehicleId: v.id, date: e.date ?? today, distanceKm: e.km! });
-      return 'Quilometragem registrada';
+      return { message: 'Quilometragem registrada' };
     }
     case 'registrar_despesa':
       await addEntry(db, { kind: 'despesa', category: e.category!, amountCents: e.amountCents!, date: e.date ?? today, paymentMethod: e.paymentMethod ?? null, description: 'Registrado por voz' });
-      return 'Despesa registrada';
+      return { message: 'Despesa registrada' };
     default:
       throw new DomainError('Este comando não altera dados');
   }

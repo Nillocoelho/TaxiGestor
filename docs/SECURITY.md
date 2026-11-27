@@ -10,7 +10,13 @@
 ## Dados
 
 - Tudo fica no armazenamento privado do app: banco SQLite e fotos.
-- O SQLite padrão **não é criptografado** por inteiro. Um celular com root ou backups do sistema podem expor o banco. O plugin do `expo-sqlite` aceita SQLCipher (`useSQLCipher`), mas não foi ativado nesta versão porque exige gerenciar a chave e testar a migração do banco já existente. Fica como próximo passo em `docs/IMPLEMENTATION_STATUS.md`.
+- **O banco inteiro é criptografado com SQLCipher** (`expo-sqlite` com `useSQLCipher: true`):
+  - A chave tem 256 bits, é aleatória e é criada na primeira abertura. Fica só no Keystore do Android (`expo-secure-store`, item `tg.dbkey.v1`) e é passada como chave bruta (`PRAGMA key = "x'…'"`).
+  - A chave é aplicada como primeiro comando em toda conexão: a do app e a da tarefa de GPS em segundo plano (`src/database/openDatabase.ts`).
+  - Um banco antigo sem criptografia é convertido sozinho na abertura (`sqlcipher_export`). O arquivo original só é trocado depois que a cópia criptografada fica completa.
+  - Sem SQLCipher no build (Expo Go), o app abre sem criptografia e avisa em Configurações → Privacidade.
+- O backup automático do Android está desligado (`android.allowBackup: false`), porque o banco não abre sem a chave do Keystore. A migração de celular é feita pelo backup do próprio app.
+- A cópia de segurança feita antes de restaurar um backup também é criptografada, com a chave do banco.
 - Os **backups são criptografados** com senha (veja `docs/BACKUP.md`).
 - Sem propaganda, sem telemetria e sem servidor. Nenhum dado sai do celular sozinho.
 

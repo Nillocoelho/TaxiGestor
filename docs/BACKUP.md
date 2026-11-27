@@ -34,7 +34,7 @@ Proteções:
 
 - Senha errada ou arquivo corrompido: nada acontece.
 - Backup de uma versão **mais nova** do app: o app pede para atualizar antes.
-- Antes de trocar os dados, uma cópia dos dados atuais fica em `Documentos/seguranca/` do app.
+- Antes de trocar os dados, uma cópia criptografada (com a chave do banco) dos dados atuais fica em `Documentos/seguranca/` do app.
 - A troca acontece numa transação: se algo falhar, os dados atuais continuam como estavam.
 - Referências quebradas são detectadas (`PRAGMA foreign_key_check`) e cancelam a restauração.
 
@@ -44,4 +44,4 @@ Proteções:
 2. No celular novo, instale o APK e, na primeira tela, toque em **Já tenho um backup**.
 3. Restaure o arquivo com a senha.
 
-O PIN fica no armazenamento seguro do Android e **não** vai no backup. Configure de novo no celular novo.
+O PIN e a chave do banco ficam no armazenamento seguro do Android e **não** vão no backup (por segurança). No celular novo o app cria uma chave nova e você configura o PIN de novo.

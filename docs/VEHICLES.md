@@ -30,4 +30,11 @@ Nada é apagado e nada é transferido em silêncio. Viagens concluídas, abastec
 
 ## Elétricos e plug-in
 
-A tabela `energy_charge_records` já existe. O registro de recargas (kWh, custo/kWh, km/kWh) fica para uma versão futura. Híbridos convencionais usam km/L e não precisam de dados de bateria.
+Para carros elétricos e híbridos plug-in, a tela de Combustível ganha a seção **Recargas elétricas** (`/recarga/nova`):
+
+- Cada recarga registra kWh, valor (pode ser grátis), hodômetro e local.
+- A despesa entra no financeiro na categoria **Recarga elétrica** (`energia`), separada de combustível. Excluir a recarga estorna a despesa.
+- A eficiência em km/kWh vai da primeira à última recarga com hodômetro; a energia da primeira recarga não entra na conta. No plug-in, o valor é marcado como estimativa, porque parte dos km usa combustível.
+- Nos números do carro, combustível e energia somam como "gasto com energia/combustível".
+
+Híbridos convencionais (como o Corolla Hybrid) usam km/L e não precisam de dados de bateria.

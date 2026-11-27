@@ -199,9 +199,9 @@ export async function vehicleStats(db: Db, v: Vehicle): Promise<VehicleStats> {
   const fin = await db.get<{ rec: number | null; fuel: number | null; maint: number | null; other: number | null }>(
     `SELECT
        SUM(CASE WHEN kind = 'receita' THEN amount_cents END) AS rec,
-       SUM(CASE WHEN kind = 'despesa' AND category = 'combustivel' THEN amount_cents END) AS fuel,
+       SUM(CASE WHEN kind = 'despesa' AND category IN ('combustivel','energia') THEN amount_cents END) AS fuel,
        SUM(CASE WHEN kind = 'despesa' AND category IN ('manutencao','troca_oleo','pneus') THEN amount_cents END) AS maint,
-       SUM(CASE WHEN kind = 'despesa' AND category NOT IN ('combustivel','manutencao','troca_oleo','pneus') THEN amount_cents END) AS other
+       SUM(CASE WHEN kind = 'despesa' AND category NOT IN ('combustivel','energia','manutencao','troca_oleo','pneus') THEN amount_cents END) AS other
      FROM financial_transactions WHERE vehicle_id = ? AND status = 'ativo'`,
     [v.id],
   );

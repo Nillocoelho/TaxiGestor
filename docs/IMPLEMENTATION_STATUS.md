@@ -1,6 +1,6 @@
 # Status da implementação
 
-Atualizado em 27/11/2026, versão **0.1.0**.
+Atualizado em 27/11/2026, versão **0.2.0**.
 
 Legenda:
 
@@ -14,10 +14,10 @@ Legenda:
 | Verificação | Resultado |
 | --- | --- |
 | `npm run typecheck` | sem erros |
-| `npm test` | **143 testes passando** em 6 arquivos (regras, voz, SQLite real, backup, assistente, todas as telas) |
+| `npm test` | **155 testes passando** em 7 arquivos (regras, voz, SQLite real, novidades da 0.2, backup, assistente, todas as telas) |
 | `npx expo lint` | 0 erros e 11 avisos (`set-state-in-effect` nos formulários que se preenchem ao carregar; é intencional e está explicado em `eslint.config.js`) |
 | `npx expo-doctor` | 20/20 verificações |
-| `npx expo export --platform android` | bundle Hermes gerado (4,9 MB) |
+| `npx expo export --platform android` | bundle Hermes gerado (5 MB) |
 | Teste em celular Android físico | **não feito**: a máquina não tem Android SDK nem Java |
 | APK | **não gerado** (veja `ANDROID_BUILD.md`) |
 
@@ -54,23 +54,23 @@ Legenda:
 | PIN, biometria, bloqueio automático, limite de tentativas | 🟡 | **testar no aparelho** |
 | Backup criptografado, restauração segura, migração para outro celular | ✅🟢 | arquivo e compartilhamento: testar no aparelho |
 | Tema claro/escuro | 🟢 | |
+| Banco inteiro criptografado (SQLCipher) com migração automática | ✅🟡 | regra testada; a abertura do banco cifrado **precisa de teste no APK** (o Expo Go não tem SQLCipher) |
+| Recargas elétricas (elétrico/plug-in): kWh, km/kWh, despesa | ✅🟢 | |
+| Ponto exato do embarque (GPS) reaproveitado no Maps | ✅🟡 | regra testada; a captura do GPS precisa de teste no aparelho |
+| Endereços extras do cliente | ✅🟢 | |
+| Cancelar viagem estornando os pagamentos (opcional) | ✅🟢 | |
+| Frete por voz abre o formulário para completar | ✅ | |
 | Ícone e splash | ✅ | gerados por `scripts/generate-icons.mjs` |
 
 ## Limitações conhecidas
 
-- **O SQLite não é criptografado por inteiro.** Só os backups são. Avaliar SQLCipher (`expo-sqlite` com `useSQLCipher`) numa próxima versão, com migração do banco existente.
-- O frete criado por voz fica com o remetente "A informar" e a descrição genérica, até ser editado.
-- Os endereços não têm geocodificação: o Google Maps recebe o texto do endereço. Latitude e longitude existem no banco, mas a interface não as preenche.
-- Cancelar uma viagem cancela as reservas, mas os pagamentos já recebidos continuam como receita. Use "Estornar" se houver devolução.
-- Recargas de carros elétricos e plug-in: a tabela existe, mas não há tela.
-- Endereços extras de cliente (`customer_addresses`): a tabela existe; a interface usa os endereços das reservas anteriores como sugestão.
-- O PIN não vai no backup. Ele precisa ser configurado de novo no celular novo.
+- O PIN e a chave do banco não vão no backup, por segurança. No celular novo, o PIN é configurado de novo.
+- Não há geocodificação online. O ponto exato vem do GPS no primeiro embarque em cada endereço; antes disso, o Maps recebe o texto do endereço.
+- No híbrido plug-in, km/kWh é uma estimativa, porque parte dos km também usa combustível.
+- Há 11 avisos de lint (`set-state-in-effect`) nos formulários que se preenchem ao carregar. É intencional e está documentado em `eslint.config.js`.
 
-## Próximos passos (por prioridade)
+## Próximos passos
 
-1. Gerar o APK `preview` (EAS) e fazer o checklist de `docs/TESTING.md` no celular do motorista.
-2. Ajustar o que aparecer no teste real: GPS em segundo plano, voz, notificações, biometria e textos.
-3. Criptografia completa do banco (SQLCipher).
-4. Tela de recargas para elétricos e plug-in.
-5. Geocodificação opcional dos endereços, usando a coordenada do GPS no momento do embarque.
-6. Integração opcional com a Google Routes API para otimizar a ordem das paradas, com chave fornecida pelo usuário.
+1. **Gerar o APK** (`npm run build:apk`, exige login no EAS) e fazer o checklist de `docs/TESTING.md` no celular do motorista. Prioridade: abertura do banco criptografado, GPS em segundo plano, voz, notificações e biometria.
+2. Corrigir o que aparecer no teste real.
+3. Opcional: otimizar a ordem das paradas com a Google Routes API, usando uma chave fornecida pelo usuário. É um serviço pago, por isso fica desligado por padrão.

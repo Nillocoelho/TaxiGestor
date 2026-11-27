@@ -188,3 +188,81 @@ export async function listMileage(db: Db, vehicleId: string, from: string, to: s
     await db.all('SELECT * FROM mileage_records WHERE vehicle_id = ? AND date BETWEEN ? AND ? ORDER BY date DESC, created_at DESC', [vehicleId, from, to]),
   );
 }
+
+// ---- Electric charging (electric and plug-in hybrid cars) ---------------------------
+
+export interface ChargeRecord {
+  id: string;
+  vehicleId: string;
+  date: string;
+  kwh: number;
+  totalCents: number;
+  odometerKm: number | null;
+  notes: string | null;
+}
+
+export interface ChargeInput {
+  vehicleId: string;
+  date: string;
+  kwh: number;
+  totalCents: number;
+  odometerKm: number | null;
+  paymentMethod?: PaymentMethod | null;
+  notes?: string | null;
+}
+
+/** Saves a recharge and its expense ("Recarga elétrica") together. A free charge (R$ 0) has no expense. */
+export async function addCharge(db: Db, c: ChargeInput): Promise<string> {
+  if (!isValidISODate(c.date)) throw new DomainError('Data inválida');
+  if (!(c.kwh > 0)) throw new DomainError('Informe quantos kWh foram carregados');
+  if (!Number.isInteger(c.totalCents) || c.totalCents < 0) throw new DomainError('Valor inválido');
+  const v = await getVehicle(db, c.vehicleId);
+  if (!v) throw new DomainError('Veículo não encontrado');
+  if (c.odometerKm != null && c.odometerKm < v.initialKm) throw new DomainError('O hodômetro é menor que a quilometragem inicial do carro');
+  return db.transaction(async () => {
+    const id = newId();
+    await db.run(
+      `INSERT INTO energy_charge_records (id, vehicle_id, date, kwh, total_cents, odometer_km, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, c.vehicleId, c.date, c.kwh, c.totalCents, c.odometerKm, opt(c.notes), nowISO()],
+    );
+    if (c.totalCents > 0) {
+      await addEntry(
+        db,
+        {
+          kind: 'despesa', category: 'energia', description: `Recarga · ${c.kwh.toLocaleString('pt-BR')} kWh`, amountCents: c.totalCents,
+          date: c.date, paymentMethod: c.paymentMethod ?? null, vehicleId: c.vehicleId,
+        },
+        { type: 'charge', id },
+      );
+    }
+    if (c.odometerKm != null) await bumpOdometer(db, c.vehicleId, c.odometerKm);
+    return id;
+  });
+}
+
+export async function deleteCharge(db: Db, id: string): Promise<void> {
+  await db.transaction(async () => {
+    await db.run(
+      "UPDATE financial_transactions SET status = 'estornado', reversed_at = ?, updated_at = ? WHERE source_type = 'charge' AND source_id = ?",
+      [nowISO(), nowISO(), id],
+    );
+    await db.run('DELETE FROM energy_charge_records WHERE id = ?', [id]);
+  });
+}
+
+export async function listCharges(db: Db, vehicleId: string): Promise<ChargeRecord[]> {
+  return camelizeAll<ChargeRecord>(await db.all('SELECT * FROM energy_charge_records WHERE vehicle_id = ? ORDER BY date DESC, created_at DESC', [vehicleId]));
+}
+
+/**
+ * km per kWh between the first and last charge that have an odometer reading.
+ * The energy of the first charge is not counted (it was used before that reading).
+ * For plug-in hybrids this mixes with fuel use, so the screen labels it as an estimate.
+ */
+export function energyEfficiency(charges: Pick<ChargeRecord, 'odometerKm' | 'kwh'>[]): { kmPerKwh: number | null; km: number; kwh: number } {
+  const withKm = charges.filter((c) => c.odometerKm != null).sort((a, b) => a.odometerKm! - b.odometerKm!);
+  if (withKm.length < 2) return { kmPerKwh: null, km: 0, kwh: 0 };
+  const km = withKm[withKm.length - 1].odometerKm! - withKm[0].odometerKm!;
+  const kwh = withKm.slice(1).reduce((s, c) => s + c.kwh, 0);
+  return { kmPerKwh: km > 0 && kwh > 0 ? km / kwh : null, km, kwh };
+}

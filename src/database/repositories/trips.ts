@@ -133,13 +133,29 @@ export async function duplicateTrip(db: Db, id: string, date: string): Promise<s
   return createTrip(db, { date, departureTime: t.departureTime, arrivalTime: t.arrivalTime, origin: t.origin, destination: t.destination, notes: t.notes });
 }
 
-/** Cancels the trip and all its active reservations. Payments already received stay in the history. */
-export async function cancelTrip(db: Db, id: string): Promise<void> {
+/**
+ * Cancels the trip and all its active reservations. Payments already received stay as income
+ * unless `reversePayments` is set (money given back), in which case they are reversed too.
+ */
+export async function cancelTrip(db: Db, id: string, opts: { reversePayments?: boolean } = {}): Promise<void> {
   await db.transaction(async () => {
     const t = await getTrip(db, id);
     if (!t) throw new DomainError('Viagem não encontrada');
     if (t.status !== 'agendada') throw new DomainError('Só é possível cancelar viagens agendadas');
     const now = nowISO();
+    if (opts.reversePayments) {
+      const paid = await db.all<{ id: string }>(
+        `SELECT p.id FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.trip_id = ? AND p.status = 'ativo'`,
+        [id],
+      );
+      for (const p of paid) {
+        await db.run("UPDATE payments SET status = 'estornado' WHERE id = ?", [p.id]);
+        await db.run(
+          "UPDATE financial_transactions SET status = 'estornado', reversed_at = ?, updated_at = ? WHERE source_type = 'payment' AND source_id = ?",
+          [now, now, p.id],
+        );
+      }
+    }
     await db.run(`UPDATE reservations SET status = 'cancelado', updated_at = ? WHERE trip_id = ? AND status <> 'cancelado'`, [now, id]);
     await db.run(`UPDATE trip_stops SET status = 'cancelada' WHERE trip_id = ?`, [id]);
     await db.run(`UPDATE deliveries SET trip_id = NULL, updated_at = ? WHERE trip_id = ?`, [now, id]);

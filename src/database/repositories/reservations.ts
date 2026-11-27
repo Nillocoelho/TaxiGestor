@@ -6,6 +6,7 @@ import type { Reservation, ReservationStatus, ReservationView } from '@/types/mo
 import { DomainError, type Db } from '../db';
 import { camelize, opt } from '../rows';
 import { addStop, getTrip, listReservationViews } from './trips';
+import { coordinatesFor } from './customers';
 
 export interface ReservationInput {
   tripId: string;
@@ -94,7 +95,10 @@ async function syncStops(db: Db, reservationId: string) {
       await db.run('UPDATE trip_stops SET address = ?, planned_time = ? WHERE id = ?', [address, time, stop.id]);
     } else {
       if (stop) await db.run("UPDATE trip_stops SET status = 'cancelada' WHERE id = ?", [stop.id]);
-      await addStop(db, { tripId: res.tripId, kind, address, plannedTime: time, reservationId });
+      const stopId = await addStop(db, { tripId: res.tripId, kind, address, plannedTime: time, reservationId });
+      // Reuse a point recorded on an earlier boarding at this address, so Maps opens the exact spot.
+      const known = await coordinatesFor(db, res.customerId, address);
+      if (known) await db.run('UPDATE trip_stops SET lat = ?, lng = ? WHERE id = ?', [known.lat, known.lng, stopId]);
     }
   }
 }

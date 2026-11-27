@@ -12,6 +12,8 @@ export function scheduleReminderRefresh(db: Db) {
   rescheduleTimer = setTimeout(() => {
     rescheduleAll(db).catch(() => undefined);
   }, 1500);
+  // Never keep a test runner (Node) alive just for this timer.
+  (rescheduleTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 /**

@@ -112,3 +112,71 @@ export async function customerAddresses(db: Db, id: string): Promise<string[]> {
   );
   return rows.map((r) => r.a);
 }
+
+// ---- Extra addresses and coordinates ----------------------------------------------------
+
+export interface CustomerAddress {
+  id: string;
+  label: string | null;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+export async function listExtraAddresses(db: Db, customerId: string): Promise<CustomerAddress[]> {
+  return camelizeAll<CustomerAddress>(
+    await db.all('SELECT id, label, address, lat, lng FROM customer_addresses WHERE customer_id = ? ORDER BY created_at', [customerId]),
+  );
+}
+
+export async function addExtraAddress(db: Db, customerId: string, address: string, label?: string | null): Promise<string> {
+  const a = opt(address);
+  if (!a) throw new DomainError('Informe o endereço');
+  const dup = await db.get<{ id: string }>('SELECT id FROM customer_addresses WHERE customer_id = ? AND lower(address) = lower(?)', [customerId, a]);
+  if (dup) throw new DomainError('Este endereço já está cadastrado');
+  const id = newId();
+  await db.run('INSERT INTO customer_addresses (id, customer_id, label, address, created_at) VALUES (?, ?, ?, ?, ?)', [id, customerId, opt(label), a, nowISO()]);
+  return id;
+}
+
+export async function removeExtraAddress(db: Db, id: string): Promise<void> {
+  await db.run('DELETE FROM customer_addresses WHERE id = ?', [id]);
+}
+
+const sameAddress = (a: string | null | undefined, b: string | null | undefined) =>
+  !!a && !!b && fold(a).replace(/[^a-z0-9]/g, '') === fold(b).replace(/[^a-z0-9]/g, '');
+
+/** Known coordinates for an address this customer uses (main or extra), if any were recorded. */
+export async function coordinatesFor(db: Db, customerId: string, address: string): Promise<{ lat: number; lng: number } | null> {
+  const c = await getCustomer(db, customerId);
+  const main = await db.get<{ lat: number | null; lng: number | null }>('SELECT lat, lng FROM customers WHERE id = ?', [customerId]);
+  if (c && sameAddress(c.address, address) && main?.lat != null && main.lng != null) return { lat: main.lat, lng: main.lng };
+  for (const x of await listExtraAddresses(db, customerId)) {
+    if (sameAddress(x.address, address) && x.lat != null && x.lng != null) return { lat: x.lat, lng: x.lng };
+  }
+  return null;
+}
+
+/**
+ * Stores where a passenger actually boarded. The point goes on the trip stop and on the
+ * customer's matching address, so next time Google Maps opens the exact spot.
+ */
+export async function recordBoardingLocation(db: Db, reservationId: string, lat: number, lng: number): Promise<void> {
+  const r = await db.get<{ customer_id: string; pickup_address: string | null }>('SELECT customer_id, pickup_address FROM reservations WHERE id = ?', [reservationId]);
+  if (!r) return;
+  await db.transaction(async () => {
+    await db.run("UPDATE trip_stops SET lat = ?, lng = ? WHERE reservation_id = ? AND kind = 'embarque'", [lat, lng, reservationId]);
+    if (!r.pickup_address) return;
+    const c = await getCustomer(db, r.customer_id);
+    if (c && sameAddress(c.address, r.pickup_address)) {
+      await db.run('UPDATE customers SET lat = ?, lng = ?, updated_at = ? WHERE id = ?', [lat, lng, nowISO(), c.id]);
+      return;
+    }
+    const extra = (await listExtraAddresses(db, r.customer_id)).find((x) => sameAddress(x.address, r.pickup_address));
+    if (extra) await db.run('UPDATE customer_addresses SET lat = ?, lng = ? WHERE id = ?', [lat, lng, extra.id]);
+    else
+      await db.run('INSERT INTO customer_addresses (id, customer_id, label, address, lat, lng, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+        newId(), r.customer_id, 'Embarque', r.pickup_address, lat, lng, nowISO(),
+      ]);
+  });
+}

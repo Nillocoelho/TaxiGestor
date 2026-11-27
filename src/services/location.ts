@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import * as SQLite from 'expo-sqlite';
 import type { Db } from '@/database/db';
 import { createExpoDb, DATABASE_NAME } from '@/database/expoDb';
+import { unlockConnection } from '@/database/openDatabase';
 import { appendFixes, endSession, openSession, pauseSession, resumeSession, startSession } from '@/database/repositories/gps';
 
 /**
@@ -15,7 +16,9 @@ export const GPS_TASK = 'taxigestor-gps';
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(GPS_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   try {
-    const db = createExpoDb(await SQLite.openDatabaseAsync(DATABASE_NAME));
+    const sqlite = await SQLite.openDatabaseAsync(DATABASE_NAME);
+    await unlockConnection(sqlite);
+    const db = createExpoDb(sqlite);
     await db.exec('PRAGMA foreign_keys = ON;');
     const s = await openSession(db);
     if (!s || s.status !== 'ativa') return;
@@ -98,4 +101,28 @@ export async function gpsWasInterrupted(db: Db): Promise<boolean> {
   if (!s || s.status !== 'ativa') return false;
   const running = await Location.hasStartedLocationUpdatesAsync(GPS_TASK).catch(() => false);
   return !running;
+}
+
+/**
+ * Quick position for tagging a boarding point. Uses the last known fix when it is recent,
+ * otherwise asks for a fresh one with a short timeout. Never blocks the action on failure.
+ */
+export async function currentPoint(timeoutMs = 6000): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (!perm.granted) {
+      if (!perm.canAskAgain) return null;
+      if (!(await Location.requestForegroundPermissionsAsync()).granted) return null;
+    }
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000, requiredAccuracy: 60 });
+    const fix =
+      last ??
+      (await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        new Promise<null>((r) => setTimeout(() => r(null), timeoutMs)),
+      ]));
+    return fix ? { lat: fix.coords.latitude, lng: fix.coords.longitude } : null;
+  } catch {
+    return null;
+  }
 }

@@ -8,6 +8,7 @@ import { newId, nowISO } from '@/domain/ids';
 import { todayISO } from '@/domain/dates';
 import { buildSnapshot, decryptBackup, encryptSnapshot, restoreSnapshot, summarizeSnapshot, type Snapshot } from './backupCore';
 import { readPhotoBase64, writePhotoBase64 } from './files';
+import { getDatabaseKey } from '@/database/openDatabase';
 
 /** File-system side of backups: create, share, pick, and keep a safety copy before restoring. */
 
@@ -41,16 +42,16 @@ export async function openBackup(text: string, password: string) {
 }
 
 /**
- * Restores a validated snapshot. A plain copy of the current data is kept in the app's
- * private folder first, so the previous state can still be recovered.
+ * Restores a validated snapshot. An encrypted copy of the current data (same key as the
+ * database) is kept in the app's private folder first, so the previous state can be recovered.
  */
 export async function restoreBackup(db: Db, snap: Snapshot): Promise<void> {
   const current = await buildSnapshot(db, readPhotoBase64);
   const dir = new Directory(Paths.document, SAFETY_DIR);
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  const safety = new File(dir, `antes-de-restaurar-${Date.now()}.json`);
+  const safety = new File(dir, `antes-de-restaurar-${Date.now()}.tgbackup`);
   safety.create();
-  safety.write(JSON.stringify(current));
+  safety.write(await encryptSnapshot(current, await getDatabaseKey(), (n) => Crypto.getRandomBytes(n)));
   await restoreSnapshot(db, snap, writePhotoBase64);
   await db.run(`INSERT INTO backup_history (id, created_at, kind, file_name, schema_version) VALUES (?, ?, 'restaurado', ?, ?)`, [
     newId(), nowISO(), safety.name, snap.schemaVersion,

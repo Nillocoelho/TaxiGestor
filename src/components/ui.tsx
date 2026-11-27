@@ -521,10 +521,12 @@ export function ConfirmSheet({
   onConfirm,
   onCancel,
   danger = true,
+  children,
 }: {
   visible: boolean;
   title: string;
   message: string;
+  children?: ReactNode;
   confirmLabel: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
@@ -533,6 +535,7 @@ export function ConfirmSheet({
   return (
     <Sheet visible={visible} onClose={onCancel} title={title}>
       <T>{message}</T>
+      {children}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Voltar" kind="secondary" onPress={onCancel} style={{ flex: 1 }} />
         <Button label={confirmLabel} kind={danger ? 'danger' : 'primary'} onPress={onConfirm} style={{ flex: 1 }} />
