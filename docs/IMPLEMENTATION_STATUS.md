@@ -1,6 +1,6 @@
 # Status da implementação
 
-Atualizado em 27/11/2026, versão **0.2.0**.
+Atualizado em 27/11/2026, versão **0.2.1**.
 
 Legenda:
 
@@ -14,12 +14,12 @@ Legenda:
 | Verificação | Resultado |
 | --- | --- |
 | `npm run typecheck` | sem erros |
-| `npm test` | **155 testes passando** em 7 arquivos (regras, voz, SQLite real, novidades da 0.2, backup, assistente, todas as telas) |
+| `npm test` | **158 testes passando** em 8 arquivos (regras, voz, SQLite real, novidades da 0.2, backup, assistente, todas as telas, inicialização) |
 | `npx expo lint` | 0 erros e 11 avisos (`set-state-in-effect` nos formulários que se preenchem ao carregar; é intencional e está explicado em `eslint.config.js`) |
 | `npx expo-doctor` | 20/20 verificações |
 | `npx expo export --platform android` | bundle Hermes gerado (5 MB) |
 | Teste em celular Android físico | **não feito**: a máquina não tem Android SDK nem Java |
-| APK | **gerado** no EAS (perfil preview, v0.2.0, 27/11/2026). Ainda não testado no aparelho |
+| APK | v0.2.0 fechava ao abrir (corrigido na 0.2.1). v0.2.1 gerada no EAS, aguardando teste no aparelho |
 
 ## Funcionalidades
 

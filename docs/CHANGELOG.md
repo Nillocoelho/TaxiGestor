@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 27/11/2026
+
+- **Correção: o app fechava logo depois da tela de abertura.** O `SQLiteProvider` recebia `onError` junto com `useSuspense`, combinação que a biblioteca proíbe (lança erro ao renderizar). O provider agora fica isolado em `src/database/DatabaseProvider.tsx`, sem suspense.
+- Novo `ErrorBoundary` no layout raiz: um erro inesperado mostra uma tela com o detalhe e o botão "Tentar de novo", em vez de fechar o app.
+- Novo teste de inicialização (`tests/screens/startup.test.tsx`) com o `SQLiteProvider` real. Ele falha se o bug voltar.
+
 ## 0.2.0 — 27/11/2026
 
 - **Banco inteiro criptografado (SQLCipher):**

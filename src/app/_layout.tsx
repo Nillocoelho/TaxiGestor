@@ -1,15 +1,15 @@
 import '@/services/location';
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Crypto from 'expo-crypto';
-import { SQLiteProvider, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
+import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { createExpoDb, DATABASE_NAME } from '@/database/expoDb';
-import { migrate } from '@/database/migrations';
-import { prepareDatabase, unlockConnection } from '@/database/openDatabase';
+import { createExpoDb } from '@/database/expoDb';
+import { DatabaseProvider } from '@/database/DatabaseProvider';
+import { prepareDatabase } from '@/database/openDatabase';
 import { setIdGenerator } from '@/domain/ids';
 import { AppProvider, useApp } from '@/state/AppContext';
 import { ToastProvider } from '@/state/Toast';
@@ -19,13 +19,6 @@ import { configureNotifications } from '@/services/notifications';
 setIdGenerator(Crypto.randomUUID);
 configureNotifications();
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-async function initDatabase(sqlite: SQLiteDatabase) {
-  // The key must be the first statement on the connection.
-  await unlockConnection(sqlite);
-  await sqlite.execAsync('PRAGMA journal_mode = WAL;');
-  await migrate(createExpoDb(sqlite));
-}
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -40,15 +33,21 @@ export default function RootLayout() {
       });
   }, []);
 
+  // The provider reports init errors during render; defer the state change out of that render.
+  const onDatabaseError = useCallback((e: Error) => {
+    setTimeout(() => {
+      setFailure(e.message);
+      SplashScreen.hideAsync().catch(() => undefined);
+    }, 0);
+  }, []);
+
   if (failure) return <DatabaseError message={failure} />;
   if (!ready) return <Splash />;
   return (
     <SafeAreaProvider>
-      <Suspense fallback={<Splash />}>
-        <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase} onError={(e) => setFailure(e.message)} useSuspense>
-          <DbBridge />
-        </SQLiteProvider>
-      </Suspense>
+      <DatabaseProvider onError={onDatabaseError}>
+        <DbBridge />
+      </DatabaseProvider>
     </SafeAreaProvider>
   );
 }
@@ -56,14 +55,40 @@ export default function RootLayout() {
 /** Shown if the protected database cannot be opened, instead of a blank screen. */
 function DatabaseError({ message }: { message: string }) {
   return (
+    <FatalScreen
+      title="Não foi possível abrir seus dados"
+      text="O banco de dados protegido não abriu. Feche e abra o app de novo. Se continuar, reinstale o app e restaure o último backup."
+      detail={message}
+    />
+  );
+}
+
+/**
+ * Any unexpected error in the app shows this screen instead of closing the app,
+ * so the driver can send a print of the technical detail.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <FatalScreen title="Algo deu errado" text="O app encontrou um erro inesperado. Toque em Tentar de novo. Se continuar, mande um print desta tela." detail={error.message} onRetry={retry} />
+  );
+}
+
+function FatalScreen({ title, text, detail, onRetry }: { title: string; text: string; detail: string; onRetry?: () => void }) {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+  return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#262B2F' }}>
-      <Text style={{ color: '#F2F5F3', fontSize: 20, fontWeight: '700' }}>Não foi possível abrir seus dados</Text>
-      <Text style={{ color: '#C9D1CC', fontSize: 15 }}>
-        O banco de dados protegido não abriu. Feche e abra o app de novo. Se continuar, reinstale o app e restaure o último backup.
-      </Text>
+      <Text style={{ color: '#F2F5F3', fontSize: 20, fontWeight: '700' }}>{title}</Text>
+      <Text style={{ color: '#C9D1CC', fontSize: 15 }}>{text}</Text>
       <Text selectable style={{ color: '#9DA8A2', fontSize: 12 }}>
-        Detalhe técnico: {message}
+        Detalhe técnico: {detail}
       </Text>
+      {onRetry ? (
+        <Pressable accessibilityRole="button" onPress={onRetry} style={{ backgroundColor: '#17804A', borderRadius: 14, padding: 14, alignItems: 'center' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Tentar de novo</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
