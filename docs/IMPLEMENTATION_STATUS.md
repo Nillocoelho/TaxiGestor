@@ -19,7 +19,7 @@ Legenda:
 | `npx expo-doctor` | 20/20 verificações |
 | `npx expo export --platform android` | bundle Hermes gerado (5 MB) |
 | Teste em celular Android físico | **não feito**: a máquina não tem Android SDK nem Java |
-| APK | **não gerado** (veja `ANDROID_BUILD.md`) |
+| APK | **gerado** no EAS (perfil preview, v0.2.0, 27/11/2026). Ainda não testado no aparelho |
 
 ## Funcionalidades
 

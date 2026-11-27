@@ -48,4 +48,4 @@ Alternativa: `npm run build:apk:local` (EAS local), que roda o build no seu comp
 
 ## Ambiente deste projeto
 
-Quando a 0.1.0 foi criada, a máquina de desenvolvimento não tinha Java nem Android SDK, e por isso **o APK ainda não foi gerado**. Use a opção A ou instale o Android Studio para a opção B.
+A máquina de desenvolvimento não tem Java nem Android SDK, por isso os APKs são gerados pela opção A. O projeto está ligado a `@nillocoelho/taxi-gestor` no EAS, e a chave de assinatura está guardada lá: use sempre essa conta para gerar novas versões.
