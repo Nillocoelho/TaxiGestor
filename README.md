@@ -1,56 +1,78 @@
-# Welcome to your Expo app 👋
+# TaxiGestor
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App Android para um taxista organizar o trabalho do dia a dia: viagens com mapa de assentos, passageiros, fretes, dinheiro recebido e a receber, combustível, manutenção, quilometragem por GPS e o histórico de cada carro que ele já usou.
 
-## Get started
+Tudo fica no próprio celular: não precisa de internet para o uso principal, não tem login, mensalidade nem propaganda.
 
-1. Install dependencies
+> Versão **0.1.0**: primeira versão funcional. Veja o que já está pronto e o que falta em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
-   ```bash
-   npm install
-   ```
+## O que o app faz
 
-2. Start the app
+- **Início:** o carro ativo, a próxima viagem com as vagas livres, quanto já recebeu e quanto falta receber no dia, atalhos e alertas.
+- **Viagens e assentos:** o interior do carro visto de cima. Cada banco é um botão para reservar, bloquear, confirmar embarque e desembarque, receber pagamento, trocar de banco ou transferir o passageiro para outra viagem.
+- **Agenda:** visão por dia, semana e mês, com aviso de conflito de horário.
+- **Clientes:** cadastro com busca, aviso de duplicidade, histórico de viagens e valores, ligação e WhatsApp num toque.
+- **Fretes:** coleta, entrega, situação e pagamento. Podem ir sozinhos ou junto com uma viagem.
+- **Google Maps:** abre endereços e rotas com várias paradas pelos links oficiais, sem chave de API.
+- **Assistente de voz:** comandos como *"Agende Dona Maria amanhã às sete por quarenta reais"*. Mostra o que entendeu e só grava depois de confirmar. Também aceita comandos digitados.
+- **Financeiro:** recebido, a receber, despesas por categoria, saldo operacional, gráficos, relatórios e exportação em CSV.
+- **Combustível e manutenção:** consumo médio pelo método de tanque cheio e manutenções com lembrete por data ou km.
+- **Minha Garagem:** foto real e cor do carro, troca de carro sem perder nada e comparação entre os carros.
+- **Segurança e backup:** PIN, biometria e backup criptografado com senha, que dá para levar para outro celular.
 
-   ```bash
-   npx expo start
-   ```
+## Como rodar no computador
 
-In the output, you'll find options to open the app in a
+Requisitos: Node.js 22 ou mais recente e Git. Para testar no celular é preciso um development build (veja abaixo).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npm run typecheck
+npm test
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+O Expo Go mostra as telas, mas **voz, GPS em segundo plano e biometria só funcionam no APK ou num development build**.
 
-### Other setup steps
+## Gerar o APK
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+O caminho mais simples é o EAS Build (o plano gratuito basta):
 
-## Learn more
+```powershell
+npm install -g eas-cli
+eas login
+npm run build:apk
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+O passo a passo completo, incluindo o build local sem EAS, está em [`docs/ANDROID_BUILD.md`](docs/ANDROID_BUILD.md).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Estrutura
 
-## Join the community
+```
+src/
+  app/            telas (Expo Router)
+  components/     componentes visuais (ui.tsx, SeatMap, CarSide, ...)
+  database/       SQLite: migrações e repositórios (regras de gravação)
+  domain/         regras puras: dinheiro, datas, mapas, consumo, GPS, interpretador de voz
+  services/       recursos do celular: backup, GPS, voz, notificações, fotos, segurança
+  state/          contexto do app, consultas e ações
+  theme/          cores, tamanhos e identidade (BRAND)
+tests/            testes automatizados
+docs/             documentação e protótipo aprovado
+```
 
-Join our community of developers creating universal apps.
+## Documentação
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [Banco de dados](docs/DATABASE.md)
+- [Requisitos](docs/REQUIREMENTS.md)
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Veículos](docs/VEHICLES.md)
+- [Comandos de voz](docs/VOICE_COMMANDS.md)
+- [Google Maps](docs/MAPS_INTEGRATION.md)
+- [Regras financeiras](docs/FINANCIAL_RULES.md)
+- [Backup](docs/BACKUP.md)
+- [Segurança](docs/SECURITY.md)
+- [Testes](docs/TESTING.md)
+- [Build Android](docs/ANDROID_BUILD.md)
+- [Status da implementação](docs/IMPLEMENTATION_STATUS.md)
+- [Changelog](docs/CHANGELOG.md)

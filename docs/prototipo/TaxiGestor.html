@@ -1,0 +1,629 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>TaxiGestor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: phone prototype on the left, notes for the current screen on the right; stacks on narrow screens */
+:root {
+  --bg: #E9EEEA; --surface: #FFFFFF; --surface-2: #F3F6F4; --ink: #1D2225; --ink-2: #5A645F; --line: #DCE3DE;
+  --green: #17804A; --green-soft: #DDF1E5; --on-green: #FFFFFF; --graphite: #262B2F; --on-graphite: #F2F5F3;
+  --blue: #2560C6; --blue-soft: #DFE8FA; --orange: #C9650F; --orange-soft: #FBE8D5; --red: #BC3B33; --red-soft: #F8E0DE;
+  --seat-free: #CBD3CE; --glass: #AFC4CF; --frame: #1A1E21;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1210; --surface: #171C1A; --surface-2: #1F2522; --ink: #E6ECE8; --ink-2: #9AA69F; --line: #2C3531;
+  --green: #3FBB76; --green-soft: #173726; --on-green: #06140C; --graphite: #0A0D0C; --on-graphite: #E6ECE8;
+  --blue: #6E9EF0; --blue-soft: #1B2943; --orange: #EE9A4B; --orange-soft: #3A2714; --red: #EC716A; --red-soft: #3D1D1B;
+  --seat-free: #47514C; --glass: #3D5260; --frame: #050706; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0E1210; --surface: #171C1A; --surface-2: #1F2522; --ink: #E6ECE8; --ink-2: #9AA69F; --line: #2C3531;
+  --green: #3FBB76; --green-soft: #173726; --on-green: #06140C; --graphite: #0A0D0C; --on-graphite: #E6ECE8;
+  --blue: #6E9EF0; --blue-soft: #1B2943; --orange: #EE9A4B; --orange-soft: #3A2714; --red: #EC716A; --red-soft: #3D1D1B;
+  --seat-free: #47514C; --glass: #3D5260; --frame: #050706; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; padding: 0 16px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.money, .num { font-variant-numeric: tabular-nums; }
+
+.page { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px; display: grid; gap: 28px; }
+.intro h1 { font-family: var(--f-display); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; margin: 0; }
+.intro p { margin: 6px 0 0; color: var(--ink-2); max-width: 62ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.chip[aria-current="true"] { background: var(--graphite); color: var(--on-graphite); border-color: var(--graphite); }
+
+.stage { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 40px; align-items: start; }
+.notes { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); min-width: 0; }
+.notes .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+.notes h2 { font-family: var(--f-display); font-size: 26px; margin: 4px 0 10px; text-wrap: balance; }
+.notes p { color: var(--ink-2); max-width: 60ch; margin: 0 0 12px; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: grid; gap: 6px; max-width: 60ch; }
+.notes .disclaimer { margin-top: 22px; font-size: 13px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
+
+/* Phone */
+.phone { width: 390px; max-width: 100%; height: 800px; border: 10px solid var(--frame); border-radius: 46px; background: var(--surface-2); overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45); }
+.statusbar { display: flex; justify-content: space-between; padding: 10px 24px 4px; font-size: 13px; font-weight: 600; }
+.appbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 10px; }
+.appbar .t { font-family: var(--f-display); font-weight: 700; font-size: 20px; }
+.appbar .sub { font-size: 13px; color: var(--ink-2); }
+.iconbtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.screen { flex: 1; overflow-y: auto; padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 6px 14px; }
+.tab { background: none; border: 0; display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--ink-2); padding: 4px 0; }
+.tab[aria-current="true"] { color: var(--green); }
+.tab.mic { margin-top: -26px; }
+.tab.mic .bubble { width: 58px; height: 58px; border-radius: 50%; background: var(--green); color: var(--on-green); display: grid; place-items: center; box-shadow: 0 8px 18px -6px rgba(23,128,74,.6); border: 4px solid var(--surface); }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.muted { color: var(--ink-2); font-size: 13px; }
+.label { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
+.big { font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+.sample { font-size: 11px; font-weight: 700; background: var(--orange-soft); color: var(--orange); padding: 3px 8px; border-radius: 6px; align-self: flex-start; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.g { background: var(--green-soft); color: var(--green); }
+.pill.b { background: var(--blue-soft); color: var(--blue); }
+.pill.o { background: var(--orange-soft); color: var(--orange); }
+.pill.r { background: var(--red-soft); color: var(--red); }
+.pill.n { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.hero-car { background: var(--graphite); color: var(--on-graphite); border-radius: 20px; padding: 16px; display: grid; gap: 6px; border: 0; text-align: left; width: 100%; }
+.hero-car .muted { color: #9DA8A2; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 2px; }
+.kpi .v { font-family: var(--f-display); font-weight: 700; font-size: 19px; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.qa { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 4px; display: grid; justify-items: center; gap: 4px; font-size: 11px; font-weight: 600; text-align: center; }
+.qa svg { color: var(--green); }
+.btn { border: 0; border-radius: 14px; padding: 13px 16px; font-weight: 700; font-size: 15px; background: var(--green); color: var(--on-green); width: 100%; }
+.btn.alt { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.btn.warn { background: var(--red-soft); color: var(--red); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.list { display: grid; gap: 10px; }
+.trip { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; text-align: left; width: 100%; }
+.trip .h { font-family: var(--f-display); font-weight: 700; font-size: 18px; }
+.occ { display: flex; gap: 3px; margin-top: 4px; }
+.occ i { width: 12px; height: 12px; border-radius: 3px; background: var(--seat-free); }
+.occ i.on { background: var(--green); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 6px 0; display: grid; justify-items: center; font-size: 11px; color: var(--ink-2); }
+.day b { font-family: var(--f-display); font-size: 17px; color: var(--ink); }
+.day[aria-current="true"] { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.day[aria-current="true"] b { color: var(--on-green); }
+.seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--graphite); color: var(--on-graphite); }
+
+.seatwrap { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; }
+.seatwrap svg { width: 100%; height: auto; }
+.legend { display: grid; gap: 8px; font-size: 12px; }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.seat { cursor: pointer; }
+.seat:focus-visible { outline: none; }
+.seat:focus-visible rect.cushion { stroke: var(--ink); stroke-width: 3; }
+
+.sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: flex-end; z-index: 5; }
+.sheet { background: var(--surface); width: 100%; border-radius: 24px 24px 0 0; padding: 10px 18px 22px; display: grid; gap: 12px; max-height: 82%; overflow-y: auto; }
+.grab { width: 42px; height: 5px; border-radius: 3px; background: var(--line); justify-self: center; }
+.kv { display: grid; grid-template-columns: 112px 1fr; gap: 6px 10px; font-size: 14px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; font-weight: 600; min-width: 0; }
+.menu-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; font-weight: 600; }
+
+.mic-big { width: 132px; height: 132px; border-radius: 50%; border: 0; background: var(--green); color: var(--on-green); display: grid; place-items: center; justify-self: center; position: relative; }
+.mic-big svg { width: 48px; height: 48px; }
+.mic-big.on::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 3px solid var(--green); animation: pulse 1.1s ease-out infinite; }
+@keyframes pulse { from { transform: scale(.9); opacity: 1 } to { transform: scale(1.18); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .mic-big.on::after { animation: none; opacity: .6 } }
+.said { font-size: 16px; font-weight: 600; font-style: italic; }
+.ent { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ent:last-child { border-bottom: 0; }
+.textin { display: flex; gap: 8px; }
+.textin input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 11px 12px; font: inherit; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.examples button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 10px; font-size: 12px; }
+
+.bar-chart text { fill: var(--ink-2); font-size: 10px; font-family: var(--f-body); }
+.cat { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+.track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--orange); border-radius: 3px; }
+.swatches { display: flex; gap: 10px; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); }
+.sw[aria-pressed="true"] { outline: 3px solid var(--green); outline-offset: 2px; }
+.photo { border: 2px dashed var(--line); border-radius: 14px; padding: 14px; text-align: center; color: var(--ink-2); font-size: 13px; background: none; width: 100%; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.empty { text-align: center; padding: 18px 10px; color: var(--ink-2); font-size: 14px; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 92px; background: var(--graphite); color: var(--on-graphite); padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 9; }
+.confirm-box { background: var(--red-soft); border-radius: 14px; padding: 12px; display: grid; gap: 10px; font-size: 14px; }
+
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .notes { position: static; max-width: 560px; }
+}
+@media (max-width: 440px) {
+  .phone { border-width: 0; border-radius: 22px; height: 760px; }
+  .seatwrap { grid-template-columns: 1fr; justify-items: center; }
+  .seatwrap svg { max-width: 220px; }
+  .legend { grid-template-columns: 1fr 1fr; width: 100%; }
+}
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>TaxiGestor</h1>
+    <p>Protótipo navegável da versão 1.0. Toque nos botões do celular, nos assentos e no microfone. Todos os nomes, valores e endereços são exemplos.</p>
+    <nav class="chips" id="chips" aria-label="Telas"></nav>
+  </header>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="statusbar num"><span>07:12</span><span>4G · 86%</span></div>
+      <div class="appbar" id="appbar"></div>
+      <main class="screen" id="screen"></main>
+      <nav class="tabbar" id="tabbar" aria-label="Navegação do app"></nav>
+      <div id="overlay"></div>
+    </div>
+    <aside class="notes" id="notes" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/>',
+  money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+  route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
+  pin: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  car: '<path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/>'
+};
+const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24" ${s ? `style="width:${s}px;height:${s}px"` : ''} aria-hidden="true">${ICONS[n]}</svg>`;
+const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const S = {
+  screen: 'inicio',
+  carColor: '#B8BEC3',
+  finTab: 'mes',
+  voice: 0,
+  sheet: null,
+  seats: {
+    fd: { label: 'Dianteiro passageiro', st: 'reservado', p: { nome: 'Maria Souza', apelido: 'Dona Maria', tel: '(83) 98800-1122', emb: 'Rua das Trincheiras, 410 – Centro, João Pessoa', des: 'Rodoviária de Campina Grande', hora: '07:00', valor: 4000, pag: 'Pix', pagSt: 'Pago' } },
+    te: { label: 'Traseiro esquerdo', st: 'embarcado', p: { nome: 'José Lima', apelido: 'Seu José', tel: '(83) 98711-3040', emb: 'Av. Josefa Taveira, 1200 – Mangabeira', des: 'Hospital da FAP – Campina Grande', hora: '07:15', valor: 4000, pag: 'Dinheiro', pagSt: 'Pendente' } },
+    tc: { label: 'Traseiro central', st: 'bloqueado', motivo: 'Frete #12 · 2 caixas médias' },
+    td: { label: 'Traseiro direito', st: 'livre' }
+  }
+};
+const COLORS = [['Prata', '#B8BEC3'], ['Branco', '#EEF0F0'], ['Preto', '#2A2D30'], ['Cinza', '#6D7378'], ['Vermelho', '#9E2B2B']];
+
+const SCREENS = {
+  inicio: { name: 'Início', tab: 'inicio' },
+  viagem: { name: 'Viagem e assentos', tab: 'agenda' },
+  agenda: { name: 'Agenda', tab: 'agenda' },
+  voz: { name: 'Assistente de voz', tab: 'voz' },
+  fretes: { name: 'Fretes', tab: 'fretes' },
+  financeiro: { name: 'Financeiro', tab: 'financeiro' },
+  garagem: { name: 'Minha Garagem', tab: null }
+};
+
+const NOTES = {
+  inicio: ['Tela inicial', 'O resumo do dia em uma olhada', 'Ao abrir o app, o motorista vê o carro atual, a próxima saída com as vagas livres, e o dinheiro do dia separado entre o que já recebeu e o que ainda vai receber.', ['O cartão escuro mostra o carro cadastrado. A cor muda quando você troca a cor na Minha Garagem.', 'Previsto e recebido ficam separados, como pede o prompt.', 'Os atalhos levam às ações mais usadas, com botões grandes.', 'Toque na próxima viagem para abrir o mapa de assentos.']],
+  viagem: ['Viagem', 'Assentos vistos de cima', 'O coração do app: cada banco do Corolla é um botão. A cor e o texto mostram a situação, e tocar abre os dados do passageiro.', ['Verde é reservado, azul é embarcado, laranja é bloqueado e cinza é livre.', 'Toque em Dona Maria e confirme o embarque: o banco fica azul.', 'Toque no banco livre para reservar ou bloquear.', 'O banco do motorista nunca pode ser reservado.', '"Abrir rota" monta o link do Google Maps com todas as paradas, sem chave de API.']],
+  agenda: ['Agenda', 'Viagens do dia e da semana', 'Cada viagem mostra o horário, o trajeto e quantos bancos já estão ocupados. Conflitos de horário aparecem com aviso.', ['Os quadradinhos mostram a ocupação dos 4 lugares.', 'Há visão diária, semanal e mensal.', 'Toque numa viagem para ver os assentos.']],
+  voz: ['Assistente', 'Falar em vez de digitar', 'O motorista toca no microfone e fala normalmente. O app separa o que entendeu e só grava depois que ele confirma.', ['Toque no microfone para simular o comando.', 'Nomes, datas relativas ("amanhã"), horários e valores por extenso viram campos.', 'Nada é salvo sem o botão Confirmar.', 'Também dá para digitar o comando, se o celular não reconhecer voz.', 'Funciona sem API paga: a interpretação é feita no próprio celular.']],
+  fretes: ['Fretes', 'Encomendas e entregas', 'Fretes podem ir sozinhos ou junto com uma viagem de passageiros. Cada um tem coleta, entrega, valor e situação do pagamento.', ['A situação aparece em cor e em texto.', 'Um frete grande pode bloquear um banco manualmente, como o banco central da viagem das 07:00.', 'O endereço abre direto no Google Maps.']],
+  financeiro: ['Financeiro', 'Quanto entrou e quanto saiu', 'Receitas de passagens e fretes, despesas por categoria e o saldo do período.', ['O gráfico mostra os últimos 7 dias recebidos.', 'O saldo é chamado de "saldo operacional", não de lucro, para não enganar.', 'Valores pendentes ficam à parte até serem recebidos.', 'Tudo pode ser exportado em CSV.']],
+  garagem: ['Minha Garagem', 'O carro atual e os anteriores', 'O Corolla Hybrid vem como sugestão, mas ano, cor e placa ficam em branco até o motorista informar. Quando ele trocar de carro, o histórico continua.', ['Troque a cor para ver o carro mudar no app todo.', '"Substituir veículo" mostra o passo a passo da troca.', 'Os carros anteriores ficam arquivados com seus números.']]
+};
+
+function carSide(color, w = 230) {
+  return `<svg viewBox="0 0 300 110" width="${w}" style="max-width:100%;height:auto" aria-label="Ilustração do sedan">
+    <ellipse cx="155" cy="100" rx="130" ry="6" fill="#000" opacity=".18"/>
+    <path d="M20,78 C20,66 28,60 42,58 L82,53 C98,37 120,25 152,23 L190,23 C213,23 231,37 247,51 L272,55 C285,58 291,66 291,76 L291,84 C291,88 288,90 284,90 L28,90 C23,90 20,87 20,82 Z" fill="${color}" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>
+    <path d="M94,53 C106,40 122,31 148,30 L150,53 Z" fill="var(--glass)"/>
+    <path d="M158,30 L188,30 C205,30 220,41 232,53 L158,53 Z" fill="var(--glass)"/>
+    <path d="M154,30 L154,88" stroke="#000" stroke-opacity=".2"/>
+    <rect x="268" y="62" width="16" height="6" rx="3" fill="#F4E3A0"/>
+    <rect x="22" y="64" width="12" height="6" rx="3" fill="#C9473E"/>
+    <circle cx="80" cy="88" r="17" fill="#1A1D1F"/><circle cx="80" cy="88" r="7" fill="#9AA2A7"/>
+    <circle cx="232" cy="88" r="17" fill="#1A1D1F"/><circle cx="232" cy="88" r="7" fill="#9AA2A7"/>
+  </svg>`;
+}
+
+const SEAT_FILL = { livre: 'var(--seat-free)', reservado: 'var(--green)', embarcado: 'var(--blue)', bloqueado: 'var(--orange)', desembarcado: 'var(--surface-2)' };
+function seatG(id, x, y, w, h) {
+  const s = S.seats[id];
+  const fill = SEAT_FILL[s.st];
+  const txt = s.st === 'livre' ? 'Livre' : s.st === 'bloqueado' ? 'Bloq.' : s.p.apelido.split(' ').pop();
+  const light = s.st === 'livre' || s.st === 'desembarcado';
+  const dash = s.st === 'desembarcado' ? 'stroke-dasharray="4 3"' : '';
+  return `<g class="seat" data-seat="${id}" tabindex="0" role="button" aria-label="${s.label}: ${s.st}${s.p ? ', ' + s.p.nome : ''}">
+    <rect class="cushion" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="var(--ink)" stroke-opacity=".25" stroke-width="1.5" ${dash}/>
+    <rect x="${x + 4}" y="${y + h - 14}" width="${w - 8}" height="10" rx="4" fill="#000" opacity=".18"/>
+    <text x="${x + w / 2}" y="${y + h / 2 - 2}" text-anchor="middle" font-size="${w < 50 ? 10 : 12}" font-weight="700" font-family="var(--f-body)" fill="${light ? 'var(--ink)' : '#fff'}">${txt}</text>
+  </g>`;
+}
+function carTop() {
+  const c = S.carColor;
+  return `<svg viewBox="0 0 220 420" role="group" aria-label="Interior do carro visto de cima, frente para cima">
+    <rect x="8" y="78" width="14" height="22" rx="5" fill="${c}" stroke="#000" stroke-opacity=".25"/>
+    <rect x="198" y="78" width="14" height="22" rx="5" fill="${c}" stroke="#000" stroke-opacity=".25"/>
+    <rect x="20" y="8" width="180" height="404" rx="62" fill="${c}" stroke="#000" stroke-opacity=".3" stroke-width="2"/>
+    <path d="M44,100 Q110,78 176,100 L168,124 Q110,110 52,124 Z" fill="var(--glass)"/>
+    <rect x="34" y="126" width="152" height="250" rx="18" fill="var(--surface)" opacity=".92"/>
+    <path d="M56,382 Q110,396 164,382 L170,368 Q110,378 50,368 Z" fill="var(--glass)"/>
+    <line x1="20" y1="248" x2="34" y2="248" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+    <line x1="186" y1="248" x2="200" y2="248" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+    <circle cx="76" cy="148" r="13" fill="none" stroke="var(--ink)" stroke-width="3" opacity=".7"/>
+    <g aria-label="Banco do motorista">
+      <rect x="46" y="166" width="58" height="68" rx="10" fill="var(--graphite)"/>
+      <text x="75" y="203" text-anchor="middle" font-size="11" font-weight="700" fill="var(--on-graphite)" font-family="var(--f-body)">Você</text>
+    </g>
+    ${seatG('fd', 116, 166, 58, 68)}
+    ${seatG('te', 40, 272, 46, 70)}
+    ${seatG('tc', 87, 272, 46, 70)}
+    ${seatG('td', 134, 272, 46, 70)}
+    <text x="110" y="30" text-anchor="middle" font-size="10" font-weight="700" fill="#000" opacity=".45" font-family="var(--f-body)">FRENTE</text>
+  </svg>`;
+}
+
+const occupied = () => Object.values(S.seats).filter(s => s.st !== 'livre').length;
+const free = () => 4 - occupied();
+const occBar = n => `<div class="occ" aria-label="${n} de 4 lugares ocupados">${[0,1,2,3].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+
+function vInicio() {
+  return `
+  <span class="sample">Dados de exemplo</span>
+  <button class="hero-car" data-go="garagem" aria-label="Abrir Minha Garagem">
+    <div class="row"><div><div class="muted">Veículo ativo</div><div class="big">Corolla Hybrid</div></div><span class="muted">Ver ›</span></div>
+    <div style="display:grid;place-items:center">${carSide(S.carColor, 260)}</div>
+    <div class="row muted"><span>Toyota · Sedan · Híbrido</span><span>Placa a informar</span></div>
+  </button>
+  <button class="card trip" data-go="viagem">
+    <div><div class="label">Próxima</div><div class="h num">07:00</div></div>
+    <div style="min-width:0"><div style="font-weight:700">João Pessoa → Campina Grande</div><div class="muted">${occupied()} ocupados · ${free()} ${free() === 1 ? 'vaga livre' : 'vagas livres'}</div>${occBar(occupied())}</div>
+    ${ic('chev')}
+  </button>
+  <div class="kpis">
+    <div class="kpi"><span class="label">Recebido hoje</span><span class="v money" style="color:var(--green)">${brl(18000)}</span></div>
+    <div class="kpi"><span class="label">A receber</span><span class="v money">${brl(16000)}</span></div>
+    <div class="kpi"><span class="label">Despesas hoje</span><span class="v money" style="color:var(--orange)">${brl(15000)}</span></div>
+    <div class="kpi"><span class="label">Km hoje</span><span class="v num">132 km</span></div>
+  </div>
+  <div class="quick">
+    <button class="qa" data-toast="Nova viagem: formulário previsto">${ic('plus')}Nova viagem</button>
+    <button class="qa" data-toast="Novo passageiro: formulário previsto">${ic('user')}Passageiro</button>
+    <button class="qa" data-go="fretes">${ic('box')}Frete</button>
+    <button class="qa" data-toast="Abastecimento: formulário previsto">${ic('fuel')}Abastecer</button>
+  </div>
+  <div class="card" style="display:grid;gap:8px">
+    <div class="label">Alertas</div>
+    <div class="row"><span>Frete #13 aguardando coleta</span><span class="pill o">Hoje</span></div>
+    <div class="row"><span>Troca de óleo em 1.240 km</span><span class="pill n">Manutenção</span></div>
+    <div class="row"><span>Último backup há 6 dias</span><span class="pill r">Fazer backup</span></div>
+  </div>`;
+}
+
+function vViagem() {
+  const mapsUrl = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&waypoints=' + encodeURIComponent('Rua das Trincheiras 410, João Pessoa|Av. Josefa Taveira 1200, João Pessoa') + '&destination=' + encodeURIComponent('Rodoviária de Campina Grande, PB');
+  return `
+  <div class="card" style="display:grid;gap:6px">
+    <div class="row"><span class="big num">07:00</span><span class="pill g">Agendada</span></div>
+    <div style="font-weight:700">João Pessoa → Campina Grande</div>
+    <div class="muted">Sexta, 27 de novembro · 3 paradas · Corolla Hybrid</div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><span class="label">Toque num banco</span><span class="muted num">${free()} de 4 livres</span></div>
+    <div class="seatwrap">
+      ${carTop()}
+      <div class="legend">
+        <span><i style="background:var(--seat-free)"></i>Livre</span>
+        <span><i style="background:var(--green)"></i>Reservado</span>
+        <span><i style="background:var(--blue)"></i>Embarcado</span>
+        <span><i style="background:var(--orange)"></i>Bloqueado</span>
+        <span><i style="background:var(--surface-2);border:1.5px dashed var(--ink-2)"></i>Desembarcou</span>
+        <span><i style="background:var(--graphite)"></i>Motorista</span>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="display:grid;gap:10px">
+    <div class="label">Itinerário</div>
+    <div class="row"><span>1 · Embarque Dona Maria · Centro</span><span class="pill g">07:00</span></div>
+    <div class="row"><span>2 · Embarque Seu José · Mangabeira</span><span class="pill b">Feito</span></div>
+    <div class="row"><span>3 · Destino · Rodoviária CG</span><span class="pill n">09:10</span></div>
+    <a class="btn" style="text-align:center;text-decoration:none" href="${mapsUrl}" target="_blank" rel="noopener">Abrir rota no Google Maps</a>
+  </div>
+  <div class="card row"><span>Previsto nesta viagem</span><span class="big money">${brl(13000)}</span></div>`;
+}
+
+function vAgenda() {
+  const days = [['Sex', 27], ['Sáb', 28], ['Dom', 29], ['Seg', 30], ['Ter', 1], ['Qua', 2], ['Qui', 3]];
+  return `
+  <div class="seg" role="group" aria-label="Período"><button aria-pressed="true">Dia</button><button data-toast="Visão semanal prevista">Semana</button><button data-toast="Visão mensal prevista">Mês</button></div>
+  <div class="days">${days.map((d, i) => `<div class="day" ${i === 0 ? 'aria-current="true"' : ''}>${d[0]}<b class="num">${d[1]}</b></div>`).join('')}</div>
+  <span class="sample">Dados de exemplo</span>
+  <div class="label">Hoje · sexta, 27</div>
+  <div class="list">
+    <button class="card trip" data-go="viagem"><div class="h num">07:00</div><div style="min-width:0"><div style="font-weight:700">JP → Campina Grande</div><div class="muted">Maria, José · 1 frete</div>${occBar(occupied())}</div><span class="pill g">Agendada</span></button>
+    <button class="card trip" data-toast="Exemplo: abriria a viagem das 14:30"><div class="h num">14:30</div><div style="min-width:0"><div style="font-weight:700">Campina Grande → JP</div><div class="muted">Ana Paula</div>${occBar(1)}</div><span class="pill g">Agendada</span></button>
+    <div class="card trip" style="border-color:var(--orange)"><div class="h num">15:00</div><div style="min-width:0"><div style="font-weight:700">Frete #13 · Bessa</div><div class="muted">Conflita com a viagem das 14:30</div></div><span class="pill o">Conflito</span></div>
+  </div>
+  <div class="label">Amanhã · sábado, 28</div>
+  <div class="list">
+    <button class="card trip" data-toast="Exemplo: abriria a viagem de amanhã"><div class="h num">07:00</div><div style="min-width:0"><div style="font-weight:700">JP → Campina Grande</div><div class="muted">Carlos Mendes, Lúcia Ramos</div>${occBar(2)}</div><span class="pill g">Agendada</span></button>
+  </div>`;
+}
+
+function vVoz() {
+  const listening = S.voice === 1;
+  let body = '';
+  if (S.voice === 0) body = `<p class="muted" style="text-align:center;margin:0">Toque e fale. Use com o carro parado.</p>
+    <div class="examples">${['Quanto ganhei hoje?', 'Quantas vagas na viagem das sete?', 'Abasteci cento e cinquenta reais'].map(e => `<button data-toast="Exemplo de comando: “${e}”">${e}</button>`).join('')}</div>`;
+  if (listening) body = `<p style="text-align:center;margin:0;font-weight:700;color:var(--green)">● Ouvindo… microfone ligado</p>`;
+  if (S.voice >= 2) body = `
+    <div class="card" style="display:grid;gap:6px">
+      <div class="label">Você disse</div>
+      <div class="said">“Agende Dona Maria para amanhã às sete da manhã, com destino ao Centro, por quarenta reais.”</div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:4px"><span class="label">Entendi assim</span><span class="pill b">Nova reserva</span></div>
+      <div class="ent"><span>Passageiro</span><b>Maria Souza (Dona Maria)</b></div>
+      <div class="ent"><span>Data</span><b>Sáb, 28/11</b></div>
+      <div class="ent"><span>Horário</span><b class="num">07:00</b></div>
+      <div class="ent"><span>Destino</span><b>Centro</b></div>
+      <div class="ent"><span>Valor</span><b class="money">${brl(4000)}</b></div>
+      <div class="ent"><span>Viagem</span><b>07:00 JP → CG · 2 vagas</b></div>
+      <div class="ent"><span>Banco</span><b style="color:var(--orange)">Qual? Toque para escolher</b></div>
+    </div>
+    ${S.voice === 2 ? `<div class="btns"><button class="btn alt" data-act="voz-reset">Corrigir</button><button class="btn" data-act="voz-ok">Confirmar</button></div>`
+      : `<div class="card row" style="border-color:var(--green)"><span style="font-weight:700">Reserva criada para Dona Maria</span><span class="pill g">Salvo</span></div><button class="btn alt" data-act="voz-reset">Novo comando</button>`}`;
+  return `
+  <div style="display:grid;gap:18px;padding-top:12px">
+    <button class="mic-big ${listening ? 'on' : ''}" data-act="voz-ouvir" aria-label="${listening ? 'Ouvindo' : 'Tocar para falar'}">${ic('mic')}</button>
+    ${body}
+    <form class="textin" id="textcmd"><input id="cmd" placeholder="Ou digite um comando…" aria-label="Comando por texto"><button class="iconbtn" aria-label="Enviar comando">${ic('send')}</button></form>
+  </div>`;
+}
+
+function vFretes() {
+  const f = [
+    ['#13', 'Envelope de documentos', 'Mangabeira → Bessa', 'Aguardando coleta', 'o', 2500, 'Pendente'],
+    ['#12', '2 caixas médias', 'Centro JP → Bodocongó, CG', 'Coletado', 'b', 5000, 'Pago'],
+    ['#11', 'Sacola de medicamentos', 'Tambaú → Cabedelo', 'Entregue', 'g', 3000, 'Pago']
+  ];
+  return `
+  <div class="seg" role="group" aria-label="Filtro"><button aria-pressed="true">Abertos</button><button data-toast="Filtro de entregues previsto">Entregues</button><button data-toast="Todos os fretes">Todos</button></div>
+  <span class="sample">Dados de exemplo</span>
+  <div class="list">${f.map(x => `
+    <div class="card" style="display:grid;gap:8px">
+      <div class="row"><span style="font-weight:700">${x[0]} · ${x[1]}</span><span class="pill ${x[4]}">${x[3]}</span></div>
+      <div class="row muted"><span style="display:flex;gap:6px;align-items:center;min-width:0">${ic('pin', 16)}${x[2]}</span></div>
+      <div class="row"><span class="money" style="font-weight:700">${brl(x[5])}</span><span class="pill ${x[6] === 'Pago' ? 'g' : 'r'}">${x[6]}</span></div>
+      ${x[3] === 'Aguardando coleta' ? `<div class="btns"><button class="btn alt" data-toast="Abriria o endereço de coleta no Google Maps">Abrir no Maps</button><button class="btn" data-toast="Coleta confirmada (exemplo)">Confirmar coleta</button></div>` : ''}
+    </div>`).join('')}</div>
+  <button class="btn">+ Novo frete</button>`;
+}
+
+function vFinanceiro() {
+  const week = [['Sáb', 26000], ['Dom', 0], ['Seg', 32000], ['Ter', 28000], ['Qua', 41000], ['Qui', 30000], ['Sex', 18000]];
+  const x0 = 36, x1 = 312, yTop = 12, yBot = 128, max = 45000;
+  const step = (x1 - x0) / week.length;
+  const y = v => yBot - (v / max) * (yBot - yTop);
+  const grid = [0, 15000, 30000, 45000].map(v => `<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${y(v) + 3}" text-anchor="end">${v / 100}</text>`).join('');
+  const bars = week.map((d, i) => {
+    const bx = x0 + i * step + step / 2 - 12, last = i === week.length - 1;
+    return `<rect x="${bx}" y="${y(d[1])}" width="24" height="${Math.max(yBot - y(d[1]), 0)}" rx="4" fill="var(--green)" opacity="${last ? 1 : .55}"/>
+      <text x="${bx + 12}" y="${yBot + 14}" text-anchor="middle" ${last ? 'style="font-weight:700;fill:var(--ink)"' : ''}>${d[0]}</text>`;
+  }).join('');
+  const cats = [['Combustível', 138000], ['Manutenção', 42000], ['Pedágio', 12500], ['Alimentação', 10000], ['Lavagem', 9000]];
+  return `
+  <div class="seg" role="group" aria-label="Período">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(p => `<button data-fin="${p[0]}" aria-pressed="${S.finTab === p[0]}">${p[1]}</button>`).join('')}</div>
+  <span class="sample">Dados de exemplo · novembro</span>
+  <div class="card" style="display:grid;gap:4px">
+    <span class="label">Saldo operacional do mês</span>
+    <span class="money" style="font-family:var(--f-display);font-weight:800;font-size:32px">${brl(472500)}</span>
+    <span class="muted">Recebido menos despesas registradas. Não é lucro líquido.</span>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span class="label">Recebido</span><span class="v money" style="color:var(--green)">${brl(684000)}</span></div>
+    <div class="kpi"><span class="label">Despesas</span><span class="v money" style="color:var(--orange)">${brl(211500)}</span></div>
+    <div class="kpi"><span class="label">A receber</span><span class="v money">${brl(16000)}</span></div>
+    <div class="kpi"><span class="label">Por km</span><span class="v money">${brl(158)}</span></div>
+  </div>
+  <div class="card">
+    <div class="row"><span class="label">Recebido · últimos 7 dias (R$)</span></div>
+    <svg class="bar-chart" viewBox="0 0 320 146" width="100%" role="img" aria-label="Gráfico de barras do valor recebido nos últimos 7 dias">${grid}${bars}</svg>
+  </div>
+  <div class="card" style="display:grid;gap:12px">
+    <span class="label">Despesas por categoria</span>
+    ${cats.map(c => `<div class="cat"><span>${c[0]}</span><span class="money" style="font-weight:700">${brl(c[1])}</span><div class="track"><i style="width:${(c[1] / 138000) * 100}%"></i></div></div>`).join('')}
+  </div>
+  <button class="btn alt" data-toast="Exportaria um arquivo CSV">Exportar CSV</button>`;
+}
+
+function vGaragem() {
+  const cname = (COLORS.find(c => c[1] === S.carColor) || ['Prata'])[0];
+  return `
+  <div class="card" style="display:grid;gap:10px">
+    <div class="row"><span class="label">Veículo ativo</span><span class="pill g">Em uso</span></div>
+    <div style="display:grid;place-items:center">${carSide(S.carColor, 280)}</div>
+    <div class="big">Toyota Corolla Hybrid</div>
+    <dl class="kv">
+      <dt>Carroceria</dt><dd>Sedan</dd>
+      <dt>Motorização</dt><dd>Híbrida convencional</dd>
+      <dt>Lugares</dt><dd>4 passageiros + motorista</dd>
+      <dt>Cor</dt><dd>${cname}</dd>
+      <dt>Ano</dt><dd style="color:var(--orange)">A informar</dd>
+      <dt>Placa</dt><dd style="color:var(--orange)">A informar</dd>
+    </dl>
+    <div class="label">Cor do carro no app</div>
+    <div class="swatches">${COLORS.map(c => `<button class="sw" style="background:${c[1]}" data-color="${c[1]}" aria-pressed="${S.carColor === c[1]}" aria-label="${c[0]}"></button>`).join('')}</div>
+    <button class="photo" data-toast="Abriria a câmera ou a galeria">Adicionar foto real do carro</button>
+  </div>
+  <div class="card" style="display:grid;gap:10px">
+    <span class="label">Números deste carro</span>
+    <div class="kpis">
+      <div class="kpi"><span class="label">Consumo médio</span><span class="v num">— km/L</span></div>
+      <div class="kpi"><span class="label">Viagens</span><span class="v num">0</span></div>
+    </div>
+    <span class="muted">O consumo aparece depois de dois abastecimentos com tanque cheio.</span>
+  </div>
+  <button class="btn alt" data-act="substituir">Substituir veículo</button>
+  <div class="card">
+    <span class="label">Veículos anteriores</span>
+    <div class="empty">Nenhum ainda. Quando o Corolla for substituído, ele fica guardado aqui com todo o histórico.</div>
+  </div>`;
+}
+
+const VIEWS = { inicio: vInicio, viagem: vViagem, agenda: vAgenda, voz: vVoz, fretes: vFretes, financeiro: vFinanceiro, garagem: vGaragem };
+
+function sheetSeat(id) {
+  const s = S.seats[id];
+  let head = `<div class="row"><span class="big">${s.label}</span><span class="pill ${{ livre: 'n', reservado: 'g', embarcado: 'b', bloqueado: 'o', desembarcado: 'n' }[s.st]}">${s.st[0].toUpperCase() + s.st.slice(1)}</span></div>`;
+  if (s.st === 'livre') {
+    if (S.sheet.pick) return head + `<div class="label">Escolha o passageiro</div>
+      ${['Ana Paula Ferreira', 'Carlos Mendes', 'Lúcia Ramos'].map(n => `<button class="menu-item" data-act="reservar" data-nome="${n}">${n}${ic('chev')}</button>`).join('')}
+      <button class="btn alt" data-toast="Abriria o cadastro de cliente">+ Cadastrar novo cliente</button>`;
+    return head + `<p class="muted" style="margin:0">Banco livre na viagem das 07:00.</p>
+      <div class="btns"><button class="btn alt" data-act="bloquear">Bloquear</button><button class="btn" data-act="pick">Reservar</button></div>`;
+  }
+  if (s.st === 'bloqueado') return head + `<p style="margin:0">${s.motivo}</p><button class="btn alt" data-act="liberar">Liberar banco</button>`;
+  const p = s.p;
+  let actions = '';
+  if (S.sheet.confirmCancel) actions = `<div class="confirm-box"><b>Cancelar a reserva de ${p.apelido}?</b><span>O banco volta a ficar livre. O histórico do cliente é mantido.</span><div class="btns"><button class="btn alt" data-act="nao-cancelar">Voltar</button><button class="btn warn" data-act="cancelar-sim">Cancelar reserva</button></div></div>`;
+  else {
+    const main = s.st === 'reservado' ? `<button class="btn" data-act="embarcar">Confirmar embarque</button>` : s.st === 'embarcado' ? `<button class="btn" data-act="desembarcar">Confirmar desembarque</button>` : '';
+    actions = `${main}
+      <div class="btns">
+        ${p.pagSt === 'Pendente' ? `<button class="btn alt" data-act="pagar">Registrar pagamento</button>` : `<button class="btn alt" data-toast="Abriria a edição da reserva">Editar reserva</button>`}
+        <a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.emb)}">Embarque no Maps</a>
+        <button class="btn alt" data-toast="Abriria o WhatsApp de ${p.tel}">WhatsApp</button>
+        ${s.st === 'reservado' ? `<button class="btn warn" data-act="cancelar">Cancelar</button>` : `<button class="btn alt" data-toast="Abriria a troca de banco">Trocar banco</button>`}
+      </div>`;
+  }
+  return head + `<dl class="kv">
+      <dt>Passageiro</dt><dd>${p.nome} (${p.apelido})</dd>
+      <dt>Telefone</dt><dd class="num">${p.tel}</dd>
+      <dt>Embarque</dt><dd>${p.emb}</dd>
+      <dt>Desembarque</dt><dd>${p.des}</dd>
+      <dt>Horário</dt><dd class="num">${p.hora}</dd>
+      <dt>Valor</dt><dd class="money">${brl(p.valor)} · ${p.pag}</dd>
+      <dt>Pagamento</dt><dd><span class="pill ${p.pagSt === 'Pago' ? 'g' : 'r'}">${p.pagSt}</span></dd>
+    </dl>${actions}`;
+}
+
+function sheetMenu() {
+  return `<div class="big">Mais opções</div>
+    ${[['Clientes', null], ['Minha Garagem', 'garagem'], ['Manutenções', null], ['Abastecimentos', null], ['Relatórios', null], ['Backup e restauração', null], ['Configurações', null]]
+      .map(m => `<button class="menu-item" ${m[1] ? `data-go="${m[1]}"` : `data-toast="${m[0]}: tela prevista para a versão 1.0"`}>${m[0]}${ic('chev')}</button>`).join('')}`;
+}
+function sheetSubstituir() {
+  return `<div class="big">Substituir veículo</div>
+    <p class="muted" style="margin:0">Passo a passo da troca. Nada do histórico é apagado.</p>
+    <ol class="steps">
+      <li>Informar a data e a quilometragem final do Corolla</li>
+      <li>Cadastrar o carro novo, com foto, cor e lugares</li>
+      <li>Conferir se as viagens futuras cabem no carro novo</li>
+      <li>Reorganizar à mão o que não couber (nada é cancelado sozinho)</li>
+      <li>Revisar o resumo e confirmar</li>
+    </ol>
+    <span class="muted">Fica bloqueado enquanto houver viagem ou GPS em andamento.</span>
+    <button class="btn alt" data-act="fechar">Entendi</button>`;
+}
+
+function render() {
+  const sc = S.screen, meta = SCREENS[sc];
+  document.getElementById('chips').innerHTML = Object.entries(SCREENS).map(([k, v]) => `<button class="chip" data-go="${k}" aria-current="${k === sc}">${v.name}</button>`).join('');
+  const sub = { inicio: 'Sexta, 27 de novembro', viagem: 'Viagem das 07:00', agenda: 'Novembro de 2026', voz: 'Fale ou digite', fretes: '2 em aberto', financeiro: 'Novembro de 2026', garagem: '1 veículo' }[sc];
+  const title = sc === 'inicio' ? 'Bom dia, João' : meta.name;
+  const left = (sc === 'viagem' || sc === 'garagem') ? `<button class="iconbtn" data-go="${sc === 'viagem' ? 'agenda' : 'inicio'}" aria-label="Voltar">${ic('back')}</button>` : '';
+  document.getElementById('appbar').innerHTML = `<div style="display:flex;gap:10px;align-items:center">${left}<div><div class="t">${title}</div><div class="sub">${sub}</div></div></div><button class="iconbtn" data-act="menu" aria-label="Mais opções">${ic('menu')}</button>`;
+  document.getElementById('screen').innerHTML = VIEWS[sc]();
+  const tabs = [['inicio', 'home', 'Início'], ['agenda', 'cal', 'Agenda'], ['voz', 'mic', 'Voz'], ['fretes', 'box', 'Fretes'], ['financeiro', 'wallet', 'Financeiro']];
+  document.getElementById('tabbar').innerHTML = tabs.map(t => t[0] === 'voz'
+    ? `<button class="tab mic" data-go="voz" aria-current="${meta.tab === 'voz'}"><span class="bubble">${ic('mic', 26)}</span>Voz</button>`
+    : `<button class="tab" data-go="${t[0]}" aria-current="${meta.tab === t[0]}">${ic(t[1])}${t[2]}</button>`).join('');
+  const n = NOTES[sc];
+  document.getElementById('notes').innerHTML = `<div class="eyebrow">${n[0]}</div><h2>${n[1]}</h2><p>${n[2]}</p><ul>${n[3].map(x => `<li>${x}</li>`).join('')}</ul>
+    <p class="disclaimer">Este é um protótipo visual para aprovar o visual e o fluxo. O app de verdade será feito em React Native com Expo e guardará os dados no celular.</p>`;
+  renderSheet();
+}
+
+function renderSheet() {
+  const o = document.getElementById('overlay');
+  if (!S.sheet) { o.innerHTML = ''; return; }
+  const body = S.sheet.type === 'seat' ? sheetSeat(S.sheet.id) : S.sheet.type === 'menu' ? sheetMenu() : sheetSubstituir();
+  o.innerHTML = `<div class="sheet-bg" data-act="fechar-bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${body}</div></div>`;
+}
+
+let toastT;
+function toast(msg) {
+  const phone = document.getElementById('phone');
+  phone.querySelector('.toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  phone.appendChild(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2400);
+}
+
+function go(sc) { S.screen = sc; S.sheet = null; if (sc !== 'voz') S.voice = 0; render(); document.getElementById('screen').scrollTop = 0; }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-go],[data-seat],[data-act],[data-toast],[data-color],[data-fin]');
+  if (!el) return;
+  if (el.dataset.act === 'fechar-bg' && e.target !== el) return;
+  if (el.dataset.go) return go(el.dataset.go);
+  if (el.dataset.toast) return toast(el.dataset.toast);
+  if (el.dataset.color) { S.carColor = el.dataset.color; return render(); }
+  if (el.dataset.fin) { S.finTab = el.dataset.fin; if (el.dataset.fin !== 'mes') toast('Exemplo mostra só o mês'); return render(); }
+  if (el.dataset.seat) { S.sheet = { type: 'seat', id: el.dataset.seat }; return renderSheet(); }
+  const a = el.dataset.act, seat = S.sheet?.id && S.seats[S.sheet.id];
+  const done = msg => { if (msg) toast(msg); render(); };
+  switch (a) {
+    case 'menu': S.sheet = { type: 'menu' }; return renderSheet();
+    case 'substituir': S.sheet = { type: 'sub' }; return renderSheet();
+    case 'fechar': case 'fechar-bg': S.sheet = null; return renderSheet();
+    case 'embarcar': seat.st = 'embarcado'; return done(`${seat.p.apelido} embarcou`);
+    case 'desembarcar': seat.st = 'desembarcado'; return done(`${seat.p.apelido} desembarcou`);
+    case 'pagar': seat.p.pagSt = 'Pago'; return done(`Pagamento de ${brl(seat.p.valor)} registrado`);
+    case 'cancelar': S.sheet.confirmCancel = true; return renderSheet();
+    case 'nao-cancelar': S.sheet.confirmCancel = false; return renderSheet();
+    case 'cancelar-sim': { const n = seat.p.apelido; seat.st = 'livre'; delete seat.p; S.sheet = null; return done(`Reserva de ${n} cancelada`); }
+    case 'pick': S.sheet.pick = true; return renderSheet();
+    case 'reservar': { const nome = el.dataset.nome; seat.st = 'reservado'; seat.p = { nome, apelido: nome.split(' ')[0], tel: '(83) 98000-0000', emb: 'A definir', des: 'Rodoviária de Campina Grande', hora: '07:00', valor: 4000, pag: 'A definir', pagSt: 'Pendente' }; S.sheet = null; return done(`Banco reservado para ${nome}`); }
+    case 'bloquear': seat.st = 'bloqueado'; seat.motivo = 'Bloqueado manualmente pelo motorista'; S.sheet = null; return done('Banco bloqueado');
+    case 'liberar': seat.st = 'livre'; S.sheet = null; return done('Banco liberado');
+    case 'voz-ouvir': if (S.voice !== 0) return; S.voice = 1; render(); setTimeout(() => { if (S.screen === 'voz' && S.voice === 1) { S.voice = 2; render(); } }, 1500); return;
+    case 'voz-ok': S.voice = 3; return done('Reserva criada (exemplo)');
+    case 'voz-reset': S.voice = 0; return render();
+  }
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.seat')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  if (e.key === 'Escape' && S.sheet) { S.sheet = null; renderSheet(); }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'textcmd') return;
+  e.preventDefault();
+  const v = document.getElementById('cmd').value.trim();
+  if (!v) return toast('Digite um comando primeiro');
+  S.voice = 2; render();
+});
+render();
+</script>
+
+</body></html>
